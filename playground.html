@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClawdGotchi React — Component Playground</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: #0d0d0d;
+    color: #e0e0e0;
+    min-height: 100vh;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    grid-template-rows: 1fr auto;
+    height: 100vh;
+  }
+  .controls {
+    grid-row: 1 / 3;
+    background: #161616;
+    border-right: 1px solid #2a2a2a;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #111;
+    position: relative;
+    overflow: hidden;
+  }
+  .prompt-bar {
+    background: #161616;
+    border-top: 1px solid #2a2a2a;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .prompt-bar #prompt-output {
+    flex: 1;
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 12px;
+    color: #999;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .prompt-bar button {
+    background: #2a2a2a;
+    color: #ccc;
+    border: 1px solid #3a3a3a;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .prompt-bar button:hover { background: #3a3a3a; }
+  h1 { font-size: 15px; font-weight: 700; margin-bottom: 4px; color: #fff; }
+  .subtitle { font-size: 11px; color: #666; margin-bottom: 20px; }
+  .section { margin-bottom: 20px; }
+  .section-title {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.2px; color: #555; margin-bottom: 10px;
+  }
+  .control-group { margin-bottom: 14px; }
+  .control-label {
+    font-size: 12px; color: #888; margin-bottom: 5px;
+    display: flex; justify-content: space-between;
+  }
+  .control-label .value { color: #C27C5C; font-family: monospace; font-weight: 600; }
+  .radio-group { display: flex; flex-wrap: wrap; gap: 4px; }
+  .radio-group label {
+    display: block; padding: 5px 10px; background: #222; border: 1px solid #333;
+    border-radius: 5px; font-size: 11px; cursor: pointer; transition: all 0.15s; color: #999;
+  }
+  .radio-group label:hover { border-color: #555; color: #ccc; }
+  .radio-group input { display: none; }
+  .radio-group input:checked + span { color: #C27C5C; }
+  .radio-group label:has(input:checked) { border-color: #C27C5C; background: #1e1510; }
+  input[type="range"] { width: 100%; accent-color: #C27C5C; margin-top: 2px; }
+  select {
+    width: 100%; background: #222; color: #ccc; border: 1px solid #333;
+    border-radius: 5px; padding: 6px 8px; font-size: 12px; cursor: pointer;
+  }
+  .presets { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 20px; }
+  .presets button {
+    padding: 5px 10px; background: #1a1a1a; border: 1px solid #333;
+    border-radius: 5px; color: #888; font-size: 11px; cursor: pointer; transition: all 0.15s;
+  }
+  .presets button:hover { border-color: #C27C5C; color: #C27C5C; }
+  .preview-label {
+    position: absolute; top: 12px; left: 16px; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 1px; color: #333; font-weight: 700;
+  }
+  .component-tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+  .component-tabs button {
+    flex: 1; padding: 7px 0; background: #1a1a1a; border: 1px solid #333;
+    border-radius: 5px; color: #888; font-size: 11px; cursor: pointer; transition: all 0.15s;
+  }
+  .component-tabs button:hover { border-color: #555; }
+  .component-tabs button.active { border-color: #C27C5C; color: #C27C5C; background: #1e1510; }
+  .divider { height: 1px; background: #2a2a2a; margin: 16px 0; }
+  .grid-bg {
+    position: absolute; inset: 0;
+    background-image: radial-gradient(circle, #1a1a1a 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  /* Animations */
+  @keyframes bounce-happy { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-10px) scale(1.02); } }
+  @keyframes bounce-sad { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(3px) scale(0.98); } }
+  @keyframes bounce-idle { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes bounce-sleep { 0%,100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+  @keyframes egg-happy { 0%,100% { transform: rotate(-8deg) translateY(0); } 50% { transform: rotate(8deg) translateY(-8px); } }
+  @keyframes egg-idle { 0%,100% { transform: rotate(-3deg) translateY(0); } 50% { transform: rotate(3deg) translateY(-2px); } }
+  @keyframes sparkle { 0%,100% { opacity: 0; transform: scale(0); } 50% { opacity: 1; transform: scale(1); } }
+  @keyframes sweat { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(50px); opacity: 0; } }
+  @keyframes zzz { 0% { opacity: 0; transform: translate(0,0); } 50% { opacity: 1; } 100% { opacity: 0; transform: translate(10px,-30px); } }
+  @keyframes heart { 0% { opacity: 0; transform: translateX(-50%) scale(0.5) translateY(0); } 40% { opacity: 1; transform: translateX(-50%) scale(1.3) translateY(-20px); } 100% { opacity: 0; transform: translateX(-50%) scale(0.8) translateY(-35px); } }
+  @keyframes leg-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes blink { 0%,92%,100% { height: var(--eye-open); } 94%,98% { height: var(--eye-closed); } }
+
+  .clawd-body { position: relative; }
+  .clawd-body.mood-happy { animation: bounce-happy 0.5s ease-in-out infinite; }
+  .clawd-body.mood-sad { animation: bounce-sad 2.5s ease-in-out infinite; }
+  .clawd-body.mood-okay { animation: bounce-idle 2.5s ease-in-out infinite; }
+  .clawd-body.mood-sick { animation: bounce-idle 2.5s ease-in-out infinite; }
+  .clawd-body.mood-sleeping { animation: bounce-sleep 2.5s ease-in-out infinite; }
+
+  .egg-body.mood-happy { animation: egg-happy 0.4s ease-in-out infinite; }
+  .egg-body:not(.mood-happy) { animation: egg-idle 2s ease-in-out infinite; }
+
+  .sparkle-effect {
+    position: absolute; font-size: 0.875rem; font-weight: bold;
+    color: #fde047; pointer-events: none;
+    animation: sparkle 1.2s ease-in-out infinite;
+  }
+  .sweat-effect {
+    position: absolute; pointer-events: none;
+    animation: sweat 1.2s ease-in-out infinite;
+  }
+  .zzz-container { position: absolute; right: -24px; top: -16px; pointer-events: none; }
+  .zzz-char {
+    position: absolute; font-weight: bold; color: #818cf8;
+    animation: zzz 2.5s ease-in-out infinite;
+  }
+  .heart-effect {
+    position: absolute; top: -32px; left: 50%; transform: translateX(-50%);
+    font-size: 1.25rem; color: #f87171; pointer-events: none;
+    animation: heart 1.8s ease-in-out infinite;
+  }
+  .leg { transition: none; }
+  .mood-happy .leg { animation: leg-bounce 0.2s ease-in-out infinite alternate; }
+  .eye-blink { animation: blink 4s ease-in-out infinite; }
+
+  .effects-demo { display: flex; gap: 80px; align-items: center; }
+  .effect-cell {
+    position: relative; width: 80px; height: 80px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .effect-label { color: #444; font-size: 10px; font-family: monospace; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="controls">
+    <h1>ClawdGotchi React</h1>
+    <div class="subtitle">Component library playground</div>
+
+    <div class="section-title">Presets</div>
+    <div class="presets">
+      <button onclick="applyPreset('happy')">Happy Clawd</button>
+      <button onclick="applyPreset('sleepy')">Sleepy Egg</button>
+      <button onclick="applyPreset('sick')">Sick Big</button>
+      <button onclick="applyPreset('fancy')">Fancy</button>
+      <button onclick="applyPreset('sad')">Sad Baby</button>
+    </div>
+
+    <div class="section-title">Component</div>
+    <div class="component-tabs">
+      <button class="active" onclick="setComponent('clawd', this)">Clawd</button>
+      <button onclick="setComponent('egg', this)">EggCreature</button>
+      <button onclick="setComponent('effects', this)">Effects</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div id="clawd-controls">
+      <div class="section-title">Mood</div>
+      <div class="control-group">
+        <div class="radio-group" id="mood-radios">
+          <label><input type="radio" name="mood" value="happy" checked onchange="render()"><span>happy</span></label>
+          <label><input type="radio" name="mood" value="okay" onchange="render()"><span>okay</span></label>
+          <label><input type="radio" name="mood" value="sad" onchange="render()"><span>sad</span></label>
+          <label><input type="radio" name="mood" value="sick" onchange="render()"><span>sick</span></label>
+          <label><input type="radio" name="mood" value="sleeping" onchange="render()"><span>sleeping</span></label>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="section-title">Scale</div>
+      <div class="control-group">
+        <div class="control-label"><span>Size</span><span class="value" id="scale-val">1.0</span></div>
+        <input type="range" id="scale-slider" min="0.5" max="3" step="0.1" value="1" oninput="render()">
+      </div>
+      <div class="divider"></div>
+      <div class="section-title">Accessory</div>
+      <div class="control-group">
+        <select id="accessory-select" onchange="render()">
+          <option value="-1">None</option>
+          <option value="0">0 — Badge</option>
+          <option value="1">1 — Bow</option>
+          <option value="2">2 — Bandana</option>
+          <option value="3">3 — Star</option>
+          <option value="4">4 — Flower</option>
+          <option value="5">5 — Leaf</option>
+          <option value="6">6 — Heart</option>
+          <option value="7">7 — Ribbon</option>
+          <option value="8">8 — Blush</option>
+          <option value="9">9 — Antenna</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview">
+    <div class="grid-bg"></div>
+    <div class="preview-label" id="preview-label">Clawd — happy</div>
+    <div id="stage"></div>
+  </div>
+
+  <div class="prompt-bar">
+    <div id="prompt-output"></div>
+    <button onclick="copyPrompt()">Copy</button>
+    <button id="send-btn" onclick="sendToClaude()">Send to Claude</button>
+  </div>
+</div>
+
+<script>
+// ---- Constants ----
+const CLAWD_BODY = '#C27C5C', CLAWD_DARK = '#8B5A42', CLAWD_SICK = '#7CB97C', CLAWD_SICK_DARK = '#5A8B5A';
+const ACCESSORY_NAMES = ['Badge','Bow','Bandana','Star','Flower','Leaf','Heart','Ribbon','Blush','Antenna'];
+const LEG_OFFSETS = [{x:2,d:0},{x:3.8,d:0.1},{x:9,d:0.2},{x:10.8,d:0.3}];
+const EGG_RECTS = [{x:20,y:8,w:24,h:8},{x:12,y:16,w:40,h:8},{x:8,y:24,w:48,h:32},{x:12,y:56,w:40,h:8},{x:20,y:64,w:24,h:8}];
+
+// ---- State ----
+let state = { component: 'clawd', mood: 'happy', scale: 1, accessoryId: -1 };
+
+// ---- Accessory SVG generators ----
+function accessorySVG(id, u) {
+  switch (id) {
+    case 0: return `<circle cx="${11*u}" cy="${1.5*u}" r="${0.8*u}" fill="#E63946"/><circle cx="${11*u}" cy="${1.5*u}" r="${0.4*u}" fill="#FF6B6B"/>`;
+    case 1: return `<ellipse cx="${6*u}" cy="${-0.3*u}" rx="${0.8*u}" ry="${0.4*u}" fill="#FF69B4"/><ellipse cx="${8*u}" cy="${-0.3*u}" rx="${0.8*u}" ry="${0.4*u}" fill="#FF69B4"/><circle cx="${7*u}" cy="${-0.3*u}" r="${0.3*u}" fill="#FF1493"/>`;
+    case 2: return `<path d="M ${3*u} ${6.5*u} Q ${7*u} ${7.5*u} ${11*u} ${6.5*u}" fill="none" stroke="#2E86AB" stroke-width="${0.6*u}" stroke-linecap="round"/>`;
+    case 3: return `<polygon points="${11*u},${1*u} ${11.3*u},${1.8*u} ${12.2*u},${1.8*u} ${11.5*u},${2.3*u} ${11.8*u},${3.1*u} ${11*u},${2.6*u} ${10.2*u},${3.1*u} ${10.5*u},${2.3*u} ${9.8*u},${1.8*u} ${10.7*u},${1.8*u}" fill="#FFD700"/>`;
+    case 4: return `<circle cx="${10.5*u}" cy="${0.5*u}" r="${0.4*u}" fill="#FF69B4"/><circle cx="${11.3*u}" cy="${0.5*u}" r="${0.4*u}" fill="#FF69B4"/><circle cx="${10.9*u}" cy="${-0.1*u}" r="${0.4*u}" fill="#FF69B4"/><circle cx="${10.9*u}" cy="${1.1*u}" r="${0.4*u}" fill="#FF69B4"/><circle cx="${10.9*u}" cy="${0.5*u}" r="${0.3*u}" fill="#FFD700"/>`;
+    case 5: return `<ellipse cx="${7*u}" cy="${-0.5*u}" rx="${0.6*u}" ry="${1*u}" fill="#2A9D8F" transform="rotate(-20 ${7*u} ${-0.5*u})"/><line x1="${7*u}" y1="${0.3*u}" x2="${7*u}" y2="${-1.3*u}" stroke="#1D6B5F" stroke-width="${0.15*u}"/>`;
+    case 6: return `<path d="M ${11*u} ${2.2*u} C ${10.2*u} ${1.4*u} ${10.2*u} ${2.2*u} ${11*u} ${3*u} C ${11.8*u} ${2.2*u} ${11.8*u} ${1.4*u} ${11*u} ${2.2*u}" fill="#E63946"/>`;
+    case 7: return `<path d="M ${6.5*u} ${-0.2*u} Q ${7*u} ${-1*u} ${7.5*u} ${-0.2*u}" fill="none" stroke="#9B5DE5" stroke-width="${0.5*u}" stroke-linecap="round"/>`;
+    case 8: return `<ellipse cx="${2.5*u}" cy="${3.5*u}" rx="${0.8*u}" ry="${0.4*u}" fill="#FFB4B4" opacity="0.6"/><ellipse cx="${11.5*u}" cy="${3.5*u}" rx="${0.8*u}" ry="${0.4*u}" fill="#FFB4B4" opacity="0.6"/>`;
+    case 9: return `<path d="M ${7*u} 0 Q ${6.5*u} ${-1.5*u} ${7.5*u} ${-1.8*u}" fill="none" stroke="#C27C5C" stroke-width="${0.4*u}" stroke-linecap="round"/><circle cx="${7.5*u}" cy="${-1.8*u}" r="${0.35*u}" fill="#FFD700"/>`;
+    default: return '';
+  }
+}
+
+// ---- Renderers ----
+function renderClawd() {
+  const { mood, scale, accessoryId } = state;
+  const isSick = mood === 'sick';
+  const body = isSick ? CLAWD_SICK : CLAWD_BODY;
+  const dark = isSick ? CLAWD_SICK_DARK : CLAWD_DARK;
+  const u = 8 * scale;
+  const arm = 1.5 * u;
+  const w = 14 * u + arm * 2;
+  const h = 12 * u;
+  const eyeOpen = 2 * u;
+  const eyeClosed = 0.3 * u;
+
+  let eyes = '';
+  if (mood === 'sleeping') {
+    eyes = `<rect x="${3.5*u}" y="${2*u}" width="${1.2*u}" height="${0.3*u}" fill="#1a1a1a"/>
+             <rect x="${9.3*u}" y="${2*u}" width="${1.2*u}" height="${0.3*u}" fill="#1a1a1a"/>`;
+  } else {
+    eyes = `<rect class="eye-blink" x="${3.5*u}" y="${1.5*u}" width="${1*u}" height="${eyeOpen}" fill="#1a1a1a" style="--eye-open:${eyeOpen}px;--eye-closed:${eyeClosed}px"/>
+             <rect class="eye-blink" x="${9.5*u}" y="${1.5*u}" width="${1*u}" height="${eyeOpen}" fill="#1a1a1a" style="--eye-open:${eyeOpen}px;--eye-closed:${eyeClosed}px;animation-delay:0.1s"/>`;
+  }
+
+  let expression = '';
+  if (mood === 'sad') {
+    expression = `<rect x="${3*u}" y="${1*u}" width="${1.5*u}" height="${0.3*u}" fill="#1a1a1a" transform="rotate(-15 ${3.75*u} ${1.15*u})"/>
+                   <rect x="${9.5*u}" y="${1*u}" width="${1.5*u}" height="${0.3*u}" fill="#1a1a1a" transform="rotate(15 ${10.25*u} ${1.15*u})"/>`;
+  } else if (mood === 'sick') {
+    expression = `<line x1="${3.5*u}" y1="${1.5*u}" x2="${4.5*u}" y2="${3.5*u}" stroke="#1a1a1a" stroke-width="${0.3*u}"/>
+                   <line x1="${4.5*u}" y1="${1.5*u}" x2="${3.5*u}" y2="${3.5*u}" stroke="#1a1a1a" stroke-width="${0.3*u}"/>
+                   <line x1="${9.5*u}" y1="${1.5*u}" x2="${10.5*u}" y2="${3.5*u}" stroke="#1a1a1a" stroke-width="${0.3*u}"/>
+                   <line x1="${10.5*u}" y1="${1.5*u}" x2="${9.5*u}" y2="${3.5*u}" stroke="#1a1a1a" stroke-width="${0.3*u}"/>`;
+  }
+
+  const acc = accessoryId >= 0 ? accessorySVG(accessoryId % 10, u) : '';
+
+  const legs = LEG_OFFSETS.map(({x, d}) =>
+    `<rect class="leg" x="${x*u}" y="${7*u}" width="${1.2*u}" height="${2.5*u}" fill="${dark}" style="animation-delay:${d}s"/>`
+  ).join('');
+
+  let effects = '';
+  if (mood === 'happy') {
+    effects = `
+      <div class="sparkle-effect" style="left:-15px;top:10px">&#10022;</div>
+      <div class="sparkle-effect" style="left:${scale*112+5}px;top:5px;animation-delay:0.4s">&#10022;</div>
+      <div class="sparkle-effect" style="left:${scale*56}px;top:-10px;animation-delay:0.8s">&#10022;</div>
+      <div class="heart-effect">&#9829;</div>`;
+  } else if (mood === 'sleeping') {
+    effects = `<div class="zzz-container">
+      <span class="zzz-char" style="font-size:16px;right:0;top:0">z</span>
+      <span class="zzz-char" style="font-size:13px;right:10px;top:-12px;animation-delay:0.5s">z</span>
+      <span class="zzz-char" style="font-size:10px;right:20px;top:-24px;animation-delay:1s">z</span>
+    </div>`;
+  } else if (mood === 'sick') {
+    effects = `
+      <div class="sweat-effect" style="left:-5px;top:10px"><svg width="8" height="12" viewBox="0 0 8 12"><ellipse cx="4" cy="8" rx="4" ry="4" fill="#60A5FA"/><ellipse cx="4" cy="4" rx="2" ry="4" fill="#60A5FA"/></svg></div>
+      <div class="sweat-effect" style="left:${scale*112}px;top:10px;animation-delay:0.6s"><svg width="8" height="12" viewBox="0 0 8 12"><ellipse cx="4" cy="8" rx="4" ry="4" fill="#60A5FA"/><ellipse cx="4" cy="4" rx="2" ry="4" fill="#60A5FA"/></svg></div>`;
+  }
+
+  return `<div class="clawd-body mood-${mood}" style="position:relative">
+    <svg width="${w}" height="${h}" viewBox="${-arm} 0 ${w} ${h}">
+      <ellipse cx="${w/2}" cy="${h-0.5*u}" rx="${4*u}" ry="${0.5*u}" fill="rgba(0,0,0,0.15)"/>
+      <rect x="${1*u}" y="0" width="${12*u}" height="${7*u}" fill="${body}"/>
+      <rect x="${-0.5*u}" y="${3.2*u}" width="${1.5*u}" height="${1.8*u}" fill="${body}"/>
+      <rect x="${13*u}" y="${3.2*u}" width="${1.5*u}" height="${1.8*u}" fill="${body}"/>
+      ${eyes}${expression}${acc}${legs}
+    </svg>
+    ${effects}
+  </div>`;
+}
+
+function renderEgg() {
+  const { mood } = state;
+  const color = mood === 'sick' ? CLAWD_SICK : CLAWD_BODY;
+  const rects = EGG_RECTS.map(({x,y,w,h}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}"/>`).join('');
+
+  let effects = '';
+  if (mood === 'sleeping') {
+    effects = `<div class="zzz-container">
+      <span class="zzz-char" style="font-size:16px;right:0;top:0">z</span>
+      <span class="zzz-char" style="font-size:13px;right:10px;top:-12px;animation-delay:0.5s">z</span>
+      <span class="zzz-char" style="font-size:10px;right:20px;top:-24px;animation-delay:1s">z</span>
+    </div>`;
+  } else if (mood === 'sick') {
+    effects = `<div class="sweat-effect" style="left:50px;top:10px"><svg width="8" height="12" viewBox="0 0 8 12"><ellipse cx="4" cy="8" rx="4" ry="4" fill="#60A5FA"/><ellipse cx="4" cy="4" rx="2" ry="4" fill="#60A5FA"/></svg></div>`;
+  }
+
+  // Animated cracks via JS interval
+  return `<div class="egg-body mood-${mood}" style="position:relative" id="egg-container">
+    <svg width="64" height="80" viewBox="0 0 64 80">
+      <ellipse cx="32" cy="76" rx="20" ry="4" fill="rgba(0,0,0,0.25)"/>
+      ${rects}
+      <g id="egg-cracks"></g>
+    </svg>
+    ${effects}
+  </div>`;
+}
+
+function renderEffects() {
+  return `<div class="effects-demo">
+    <div class="effect-cell">
+      <span class="effect-label">Sparkle</span>
+      <div class="sparkle-effect" style="left:10px;top:-5px">&#10022;</div>
+      <div class="sparkle-effect" style="left:50px;top:10px;animation-delay:0.4s">&#10022;</div>
+    </div>
+    <div class="effect-cell">
+      <span class="effect-label">SweatDrop</span>
+      <div class="sweat-effect" style="left:35px;top:0"><svg width="8" height="12" viewBox="0 0 8 12"><ellipse cx="4" cy="8" rx="4" ry="4" fill="#60A5FA"/><ellipse cx="4" cy="4" rx="2" ry="4" fill="#60A5FA"/></svg></div>
+    </div>
+    <div class="effect-cell">
+      <span class="effect-label">SleepingZs</span>
+      <div class="zzz-container" style="right:-10px;top:0">
+        <span class="zzz-char" style="font-size:16px;right:0;top:0">z</span>
+        <span class="zzz-char" style="font-size:13px;right:10px;top:-12px;animation-delay:0.5s">z</span>
+        <span class="zzz-char" style="font-size:10px;right:20px;top:-24px;animation-delay:1s">z</span>
+      </div>
+    </div>
+    <div class="effect-cell">
+      <span class="effect-label">HeartBurst</span>
+      <div class="heart-effect" style="top:-20px">&#9829;</div>
+    </div>
+  </div>`;
+}
+
+// ---- Egg crack animation ----
+let crackInterval = null;
+function startEggCracks() {
+  if (crackInterval) clearInterval(crackInterval);
+  let level = 0;
+  crackInterval = setInterval(() => {
+    level = (level + 1) % 4;
+    const el = document.getElementById('egg-cracks');
+    if (!el) { clearInterval(crackInterval); return; }
+    let svg = '';
+    if (level > 0) svg += '<path d="M 44 24 L 40 32 L 46 40" stroke="#1a1a1a" stroke-width="2" fill="none"/>';
+    if (level > 1) svg += '<path d="M 20 28 L 24 36 L 18 42" stroke="#1a1a1a" stroke-width="2" fill="none"/>';
+    if (level > 2) svg += '<rect x="24" y="44" width="6" height="8" fill="#1a1a1a"/><rect x="34" y="44" width="6" height="8" fill="#1a1a1a"/>';
+    el.innerHTML = svg;
+  }, 2500);
+}
+
+// ---- Main render ----
+function render() {
+  const s = state;
+  const moodEl = document.querySelector('input[name="mood"]:checked');
+  if (moodEl) s.mood = moodEl.value;
+  s.scale = parseFloat(document.getElementById('scale-slider').value);
+  s.accessoryId = parseInt(document.getElementById('accessory-select').value);
+  document.getElementById('scale-val').textContent = s.scale.toFixed(1);
+
+  const stage = document.getElementById('stage');
+  if (s.component === 'clawd') {
+    stage.innerHTML = renderClawd();
+  } else if (s.component === 'egg') {
+    stage.innerHTML = renderEgg();
+    startEggCracks();
+  } else {
+    stage.innerHTML = renderEffects();
+  }
+
+  document.getElementById('preview-label').textContent =
+    s.component === 'effects' ? 'Effects — standalone'
+    : `${s.component === 'clawd' ? 'Clawd' : 'EggCreature'} — ${s.mood}`;
+
+  updatePrompt();
+}
+
+function setComponent(comp, btn) {
+  state.component = comp;
+  document.querySelectorAll('.component-tabs button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('clawd-controls').style.display = comp === 'effects' ? 'none' : 'block';
+  render();
+}
+
+function updatePrompt() {
+  const s = state;
+  const el = document.getElementById('prompt-output');
+  if (s.component === 'effects') {
+    el.textContent = "import { Sparkle, SweatDrop, SleepingZs, HeartBurst } from 'clawdgotchi-react'";
+    return;
+  }
+  const comp = s.component === 'clawd' ? 'Clawd' : 'EggCreature';
+  const parts = [`mood="${s.mood}"`];
+  if (s.component === 'clawd') {
+    if (s.scale !== 1) parts.push(`scale={${s.scale.toFixed(1)}}`);
+    if (s.accessoryId >= 0) parts.push(`accessoryId={${s.accessoryId}}`);
+  }
+  el.textContent = `<${comp} ${parts.join(' ')} />`;
+}
+
+// ---- Presets ----
+function applyPreset(name) {
+  switch(name) {
+    case 'happy': Object.assign(state, {component:'clawd',mood:'happy',scale:1,accessoryId:-1}); break;
+    case 'sleepy': Object.assign(state, {component:'egg',mood:'sleeping',scale:1,accessoryId:-1}); break;
+    case 'sick': Object.assign(state, {component:'clawd',mood:'sick',scale:2,accessoryId:-1}); break;
+    case 'fancy': Object.assign(state, {component:'clawd',mood:'happy',scale:1.5,accessoryId:1}); break;
+    case 'sad': Object.assign(state, {component:'clawd',mood:'sad',scale:0.7,accessoryId:8}); break;
+  }
+  document.querySelector(`input[name="mood"][value="${state.mood}"]`).checked = true;
+  document.getElementById('scale-slider').value = state.scale;
+  document.getElementById('accessory-select').value = state.accessoryId;
+  document.querySelectorAll('.component-tabs button').forEach(b => {
+    const t = b.textContent.toLowerCase().includes('egg') ? 'egg' : b.textContent.toLowerCase().includes('effect') ? 'effects' : 'clawd';
+    b.classList.toggle('active', t === state.component);
+  });
+  document.getElementById('clawd-controls').style.display = state.component === 'effects' ? 'none' : 'block';
+  render();
+}
+
+// ---- Copy + Send ----
+function copyPrompt() {
+  navigator.clipboard.writeText(document.getElementById('prompt-output').textContent);
+  const btn = event.target;
+  btn.textContent = 'Copied!';
+  setTimeout(() => btn.textContent = 'Copy', 1500);
+}
+
+const SYNC_URL = 'http://localhost:4242';
+async function sendToClaude() {
+  const prompt = document.getElementById('prompt-output').textContent;
+  const btn = document.getElementById('send-btn');
+  btn.textContent = 'Sending...';
+  try {
+    await fetch(SYNC_URL + '/prompt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, url: location.href, pathname: location.pathname })
+    });
+    btn.textContent = 'Sent ✓';
+    setTimeout(() => btn.textContent = 'Send to Claude', 2000);
+  } catch {
+    btn.textContent = 'No server';
+    setTimeout(() => btn.textContent = 'Send to Claude', 3000);
+  }
+}
+try {
+  const es = new EventSource(SYNC_URL + '/events');
+  es.addEventListener('status', e => {
+    const d = JSON.parse(e.data);
+    const btn = document.getElementById('send-btn');
+    if (d.status === 'processing') btn.textContent = 'Claude working...';
+    if (d.status === 'done') { btn.textContent = 'Done ✓'; setTimeout(() => btn.textContent = 'Send to Claude', 2000); }
+  });
+} catch {}
+
+// Init
+render();
+</script>
+</body>
+</html>

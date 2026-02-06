@@ -1,0 +1,61 @@
+{
+  "name": "clawd-react",
+  "version": "0.1.0",
+  "description": "The Clawd mascot as a reusable React component",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18",
+    "framer-motion": ">=11"
+  },
+  "devDependencies": {
+    "tsup": "^8.0.0",
+    "typescript": "^5.3.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "framer-motion": "^11.0.0",
+    "@types/react": "^18.2.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stevysmith/clawd-react.git"
+  },
+  "homepage": "https://github.com/stevysmith/clawd-react#readme",
+  "bugs": {
+    "url": "https://github.com/stevysmith/clawd-react/issues"
+  },
+  "license": "MIT",
+  "keywords": [
+    "clawdgotchi",
+    "clawd",
+    "mascot",
+    "react",
+    "component",
+    "tamagotchi",
+    "pet",
+    "animation",
+    "framer-motion"
+  ]
+}
